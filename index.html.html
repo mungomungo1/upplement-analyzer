@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supplement Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #0f766e; --teal-light: #d1fae5; --teal-dark: #0c4a3e;
+    --navy: #0f172a; --slate: #475569; --muted: #94a3b8;
+    --bg: #f4f7f5; --card: #ffffff; --border: #e2e8f0;
+    --yellow: #fef9c3; --yellow-border: #fde047;
+    --red-bg: #fee2e2; --red: #991b1b;
+    --orange-bg: #fff7ed; --orange: #9a3412;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Source Sans 3', sans-serif; color: var(--navy); min-height: 100vh; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px; }
+
+  .header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+  .header-icon { width: 48px; height: 48px; background: var(--teal); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 14px rgba(15,118,110,0.35); flex-shrink: 0; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--navy); letter-spacing: -0.5px; }
+  .header p { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 2px; }
+
+  /* API saved bar */
+  .api-saved-bar { display: none; background: var(--teal-light); border: 1px solid #6ee7b7; border-radius: 10px; padding: 10px 16px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 10px; }
+  .api-saved-bar span { font-size: 13px; color: #065f46; font-weight: 600; }
+  .api-saved-bar button { background: transparent; border: none; color: #065f46; font-size: 12px; cursor: pointer; text-decoration: underline; font-family: inherit; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 20px; align-items: center; }
+  .tab { padding: 9px 22px; border-radius: 9px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Source Sans 3', sans-serif; transition: all 0.15s; }
+  .tab.active { background: var(--teal); color: #fff; box-shadow: 0 2px 8px rgba(15,118,110,0.3); }
+  .tab.inactive { background: var(--border); color: var(--slate); }
+  .tab-settings { margin-left: auto; }
+  .badge { display: inline-block; margin-left: 6px; background: #fff; color: var(--teal); border-radius: 99px; padding: 1px 7px; font-size: 11px; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(15,23,42,0.05); }
+  .card-teal { border-left: 4px solid var(--teal); }
+  .card-blue { border-left: 4px solid #0369a1; }
+  .card-green { background: #f0fdf4; border-left: 4px solid #16a34a; }
+  .card-orange { background: var(--orange-bg); border-left: 4px solid #f97316; }
+  .card h2 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+  .card h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+
+  /* API banner (inside settings) */
+  .api-banner { background: var(--yellow); border: 1px solid var(--yellow-border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .api-banner label { font-size: 12px; font-weight: 600; color: #713f12; letter-spacing: 0.5px; text-transform: uppercase; }
+  .api-hint { font-size: 11px; color: #92400e; }
+  .api-hint a { color: #92400e; }
+
+  /* Goal row */
+  .goal-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .goal-num { color: var(--muted); font-size: 13px; min-width: 18px; }
+
+  input[type=text], input[type=password] { width: 100%; padding: 9px 13px; border-radius: 9px; border: 1px solid var(--border); font-size: 14px; font-family: 'Source Sans 3', sans-serif; background: #fff; color: var(--navy); outline: none; transition: border 0.15s; }
+  input:focus { border-color: var(--teal); }
+
+  .supp-card { background: #f8fafc; border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); }
+  .supp-fields { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .supp-field { flex: 1 1 140px; }
+  .supp-field label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+  .supp-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  .pill-group { display: flex; gap: 6px; }
+  .pill { padding: 5px 14px; border-radius: 99px; border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Source Sans 3', sans-serif; transition: all 0.15s; background: #fff; color: var(--slate); }
+  .pill.taking { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+  .pill.considering { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+
+  .btn { padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Source Sans 3', sans-serif; transition: all 0.15s; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:hover { background: var(--teal-dark); }
+  .btn-secondary { background: var(--border); color: var(--slate); }
+  .btn-ghost { background: transparent; color: #ef4444; font-size: 12px; padding: 5px 10px; border: none; cursor: pointer; font-family: inherit; font-weight: 600; }
+  .btn-run { width: 100%; padding: 15px; font-size: 16px; border-radius: 12px; background: var(--teal); color: #fff; border: none; cursor: pointer; font-family: 'Source Sans 3', sans-serif; font-weight: 600; box-shadow: 0 4px 16px rgba(15,118,110,0.35); transition: all 0.15s; letter-spacing: 0.3px; }
+  .btn-run:hover { background: var(--teal-dark); transform: translateY(-1px); }
+  .btn-run:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .error { background: var(--red-bg); border: 1px solid #fca5a5; border-radius: 9px; padding: 11px 15px; color: var(--red); font-size: 13px; margin-bottom: 14px; }
+  .success-msg { font-size: 12px; color: #065f46; font-weight: 600; display: none; margin-top: 4px; }
+
+  .spinner-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 60px 0; }
+  .spinner { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--teal); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner-label { color: var(--muted); font-style: italic; font-size: 14px; }
+
+  .empty { text-align: center; padding: 70px 20px; color: var(--muted); font-style: italic; font-size: 15px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; padding: 9px 12px; background: #f8fafc; border-bottom: 2px solid var(--border); color: var(--slate); font-weight: 700; white-space: nowrap; }
+  td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .tag-green { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+  .tag-blue { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .tag-yellow { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+
+  .supp-name { font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .quality-note { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 4px; }
+  .hit { color: #065f46; }
+  .miss { color: #d1d5db; }
+  .gap-item { font-size: 13px; color: var(--orange); margin-bottom: 5px; }
+  .redundancy-note { font-size: 11px; color: #92400e; margin-top: 4px; }
+  .disclaimer { background: var(--yellow); border: 1px solid var(--yellow-border); border-radius: 9px; padding: 11px 15px; font-size: 12px; color: #713f12; margin-top: 6px; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 20px; }
+    .supp-fields { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🌿</div>
+    <div>
+      <h1>Supplement Analyzer</h1>
+      <p>Goal mapping · Redundancy detection · Price comparison</p>
+    </div>
+  </div>
+
+  <!-- API saved bar -->
+  <div class="api-saved-bar" id="apiSavedBar">
+    <span>🔑 API Key active &nbsp;••••••••</span>
+    <button onclick="switchTab('settings')">Change key</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tabInput" onclick="switchTab('input')">📋 Input</button>
+    <button class="tab inactive" id="tabResults" onclick="switchTab('results')">📊 Results <span class="badge" id="suppCount" style="display:none">0</span></button>
+    <button class="tab inactive tab-settings" id="tabSettings" onclick="switchTab('settings')">⚙️ Settings</button>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="panelSettings">
+    <div class="card card-teal">
+      <h2>⚙️ Settings</h2>
+      <div class="api-banner">
+        <label>🔑 Anthropic API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+        <span class="api-hint">Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>. Your key is never stored — it only lives in this browser tab.</span>
+        <div>
+          <button class="btn btn-primary" onclick="saveKey()">Save Key &amp; Continue →</button>
+          <span class="success-msg" id="saveMsg">✓ Key saved! Redirecting…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT TAB -->
+  <div id="panelInput" style="display:none">
+    <div class="card card-teal">
+      <h2>🎯 Doctor's Health Goals</h2>
+      <div id="goalList"></div>
+      <button class="btn btn-secondary" onclick="addGoal()" style="font-size:12px;margin-top:4px">+ Add Goal</button>
+    </div>
+    <div class="card card-blue">
+      <h2>💊 Supplements</h2>
+      <div id="suppList"></div>
+      <button class="btn btn-secondary" onclick="addSupp()" style="font-size:12px;margin-top:4px">+ Add Supplement</button>
+    </div>
+    <div id="errorBox" class="error" style="display:none"></div>
+    <button class="btn-run" id="runBtn" onclick="runAnalysis()">🔬 Run Analysis</button>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div id="panelResults" style="display:none">
+    <div id="resultsContent">
+      <div class="empty">Fill in your goals and supplements, then run the analysis.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let goals = [{ id: 1, text: '' }];
+let supps = [{ id: 1, name: '', dose: '', frequency: '', status: 'current' }];
+let gid = 2, sid = 2;
+let savedKey = '';
+
+function saveKey() {
+  const val = document.getElementById('apiKey').value.trim();
+  if (!val.startsWith('sk-')) {
+    alert('That doesn\'t look like a valid API key. It should start with sk-ant-...');
+    return;
+  }
+  savedKey = val;
+  document.getElementById('saveMsg').style.display = 'inline';
+  document.getElementById('apiSavedBar').style.display = 'flex';
+  setTimeout(() => {
+    document.getElementById('saveMsg').style.display = 'none';
+    switchTab('input');
+  }, 900);
+}
+
+function switchTab(tab) {
+  if ((tab === 'input' || tab === 'results') && !savedKey) {
+    tab = 'settings';
+  }
+  ['input','results','settings'].forEach(t => {
+    document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+    const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (el) el.className = 'tab ' + (t === tab ? 'active' : 'inactive') + (t === 'settings' ? ' tab-settings' : '');
+  });
+}
+
+function renderGoals() {
+  document.getElementById('goalList').innerHTML = goals.map((g, i) => `
+    <div class="goal-row">
+      <span class="goal-num">${i+1}.</span>
+      <input type="text" placeholder="e.g. Reduce inflammation, improve heart health…"
+        value="${escHtml(g.text)}" oninput="goals[${i}].text = this.value" style="flex:1">
+      ${goals.length > 1 ? `<button class="btn-ghost" onclick="removeGoal(${g.id})">✕</button>` : ''}
+    </div>`).join('');
+}
+
+function renderSupps() {
+  document.getElementById('suppList').innerHTML = supps.map((s, i) => `
+    <div class="supp-card">
+      <div class="supp-fields">
+        <div class="supp-field" style="flex:2 1 180px">
+          <label>Supplement Name *</label>
+          <input type="text" placeholder="e.g. Magnesium Glycinate"
+            value="${escHtml(s.name)}" oninput="supps[${i}].name = this.value">
+        </div>
+        <div class="supp-field" style="flex:1 1 100px">
+          <label>Dose</label>
+          <input type="text" placeholder="e.g. 400mg"
+            value="${escHtml(s.dose)}" oninput="supps[${i}].dose = this.value">
+        </div>
+        <div class="supp-field" style="flex:1 1 100px">
+          <label>Frequency</label>
+          <input type="text" placeholder="e.g. Daily"
+            value="${escHtml(s.frequency)}" oninput="supps[${i}].frequency = this.value">
+        </div>
+      </div>
+      <div class="supp-footer">
+        <div class="pill-group">
+          <button class="pill ${s.status==='current'?'taking':''}" onclick="setStatus(${i},'current')">✓ Currently Taking</button>
+          <button class="pill ${s.status==='considering'?'considering':''}" onclick="setStatus(${i},'considering')">? Considering</button>
+        </div>
+        ${supps.length > 1 ? `<button class="btn-ghost" onclick="removeSupp(${s.id})">Remove</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function setStatus(i, st) { supps[i].status = st; renderSupps(); }
+function addGoal() { goals.push({ id: gid++, text: '' }); renderGoals(); }
+function removeGoal(id) { if(goals.length>1){ goals=goals.filter(g=>g.id!==id); renderGoals(); } }
+function addSupp() { supps.push({ id: sid++, name:'', dose:'', frequency:'', status:'current' }); renderSupps(); }
+function removeSupp(id) { if(supps.length>1){ supps=supps.filter(s=>s.id!==id); renderSupps(); } }
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+async function runAnalysis() {
+  const validGoals = goals.filter(g => g.text.trim());
+  const validSupps = supps.filter(s => s.name.trim());
+  const errBox = document.getElementById('errorBox');
+  if (!validGoals.length || !validSupps.length) {
+    errBox.textContent = 'Please enter at least one health goal and one supplement.';
+    errBox.style.display = 'block'; return;
+  }
+  errBox.style.display = 'none';
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true; btn.textContent = 'Analyzing…';
+  switchTab('results');
+  document.getElementById('resultsContent').innerHTML = `
+    <div class="spinner-wrap"><div class="spinner"></div>
+    <span class="spinner-label">Analyzing your supplements…</span></div>`;
+
+  const prompt = `You are a health and nutrition research assistant. Analyze these supplements against the health goals below.
+
+HEALTH GOALS:
+${validGoals.map((g,i)=>`${i+1}. ${g.text}`).join('\n')}
+
+SUPPLEMENTS:
+${validSupps.map(s=>`- ${s.name}${s.dose?' ('+s.dose+')':''}${s.frequency?', '+s.frequency:''} [${s.status==='current'?'Currently Taking':'Considering'}]`).join('\n')}
+
+RETAILERS: Amazon, iHerb, Costco, local Pharmacy, 10penny Integrated Medical (functional/integrative medicine line)
+
+Respond ONLY with valid JSON, no markdown, no backticks:
+{
+  "supplements": [{
+    "name": "string",
+    "status": "current or considering",
+    "goalMap": { "Goal text": "brief explanation or null" },
+    "redundancies": ["overlapping supplement name"],
+    "redundancyNote": "brief note or null",
+    "pricing": { "Amazon":"range or N/A","iHerb":"range or N/A","Costco":"range or N/A","Pharmacy":"range or N/A","10penny":"available note" },
+    "bestValue": "retailer name",
+    "qualityNote": "one sentence on what to look for"
+  }],
+  "gaps": ["goal not addressed"],
+  "summary": "2-3 sentence overall summary"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': savedKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 4000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = (data.content||[]).map(i=>i.text||'').join('');
+    const result = JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderResults(result, validGoals);
+    const badge = document.getElementById('suppCount');
+    badge.textContent = result.supplements?.length || 0;
+    badge.style.display = 'inline-block';
+  } catch(err) {
+    document.getElementById('resultsContent').innerHTML = `<div class="error">Analysis failed: ${escHtml(err.message)}. Check your API key in Settings and try again.</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🔬 Run Analysis';
+  }
+}
+
+function renderResults(result, validGoals) {
+  const retailers = ['Amazon','iHerb','Costco','Pharmacy','10penny'];
+  let html = '';
+  html += `<div class="card card-green"><h3 style="color:#166534">Summary</h3><p style="font-size:14px;line-height:1.65;color:#1e293b">${escHtml(result.summary)}</p></div>`;
+  if (result.gaps?.length) {
+    html += `<div class="card card-orange"><h3 style="color:#9a3412">⚠️ Unaddressed Goals</h3>${result.gaps.map(g=>`<div class="gap-item">• ${escHtml(g)}</div>`).join('')}</div>`;
+  }
+  if (validGoals.length && result.supplements?.length) {
+    html += `<div class="card"><h2>🎯 Goal Coverage Map</h2><div class="table-wrap"><table>
+      <thead><tr><th>Supplement</th>${validGoals.map(g=>`<th>${escHtml(g.text)}</th>`).join('')}<th>Redundancy</th></tr></thead>
+      <tbody>${result.supplements.map(s=>`<tr>
+        <td><div class="supp-name">${escHtml(s.name)}</div><span class="tag ${s.status==='current'?'tag-green':'tag-blue'}">${s.status==='current'?'Taking':'Considering'}</span></td>
+        ${validGoals.map(g=>{const n=s.goalMap?.[g.text];return n&&n!=='null'&&n!==null?`<td><span class="hit">✓ ${escHtml(n)}</span></td>`:`<td><span class="miss">—</span></td>`;}).join('')}
+        <td>${s.redundancies?.length?`<span class="tag tag-yellow">⚠ Overlap</span><div class="redundancy-note">${escHtml(s.redundancyNote||'')}</div>`:`<span class="miss" style="font-size:12px">None</span>`}</td>
+      </tr>`).join('')}</tbody>
+    </table></div></div>`;
+  }
+  html += `<div class="card"><h2>🛒 Pricing &amp; Shopping Comparison</h2><div class="table-wrap"><table>
+    <thead><tr><th>Supplement</th>${retailers.map(r=>`<th>${r}</th>`).join('')}<th>Best Value</th></tr></thead>
+    <tbody>${result.supplements.map(s=>`<tr>
+      <td><div class="supp-name">${escHtml(s.name)}</div>${s.qualityNote?`<div class="quality-note">${escHtml(s.qualityNote)}</div>`:''}</td>
+      ${retailers.map(r=>`<td>${escHtml(s.pricing?.[r]||'—')}</td>`).join('')}
+      <td><span class="tag tag-green">${escHtml(s.bestValue||'—')}</span></td>
+    </tr>`).join('')}</tbody>
+  </table></div></div>`;
+  html += `<div class="disclaimer">⚕️ For informational purposes only. Always consult your doctor before changing your supplement regimen.</div>`;
+  html += `<br><button class="btn btn-secondary" onclick="switchTab('input')" style="margin-top:4px">← Edit &amp; Re-run</button>`;
+  document.getElementById('resultsContent').innerHTML = html;
+}
+
+renderGoals();
+renderSupps();
+</script>
+</body>
+</html>
